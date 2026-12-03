@@ -124,7 +124,7 @@ function render(){
   if(!D.admin&&(tab=='ter'||tab=='tok'||tab=='ana'))tab='pos';
   if(tab!='ter'&&$('tfoot'))$('tfoot').style.display='none';
   const tabs=navTabs();
-  $('app').innerHTML=`<div class="hd"><div class="hr"><b>🧾 Kasir Asiyah</b><span>${D.admin?'<button class="hb" onclick="insOpen()">🔔<i id="bd"></i></button>':''}<button class="hb" onclick="tour()" title="Panduan">❓</button><button class="hb" onclick="if(confirm('Ganti kunci kasir?')){LS.k='';location.reload()}">🔑</button></span></div><small>${esc(KS)||(D.admin?'admin':'kasir')} · ${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})}</small></div><main id="mn"></main><nav>${tabs.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
+  $('app').innerHTML=`<div class="hd"><div class="hr"><b>🧾 Kasir Asiyah</b><span>${D.admin?'<button class="hb" onclick="insOpen()">🔔<i id="bd"></i></button>':''}<button class="hb" onclick="tab=='ter'?tourTerapis():tour()" title="Panduan">❓</button><button class="hb" onclick="if(confirm('Ganti kunci kasir?')){LS.k='';location.reload()}">🔑</button></span></div><small>${esc(KS)||(D.admin?'admin':'kasir')} · ${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})}</small></div><main id="mn"></main><nav>${tabs.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')}</nav>`;
   if(tab=='pos')pos();
   else if(tab=='kel')kel();
   else if(tab=='tok')tokPage();
@@ -395,10 +395,61 @@ function det(no){
     <div class="m" style="margin-top:6px">Terapis: <b>${esc(r.terapis||'-')}</b> · ${esc(r.lokasi||'Outlet')} · ${esc(r.sumber||'-')} · ${esc(r.kategori||'-')}</div>
     ${r.catatan?`<div class="m">Catatan: ${esc(r.catatan)}</div>`:''}
     <div class="r" style="margin-top:10px"><button class="bt" onclick="struk(window.S_,1)">🖨️ Struk</button><button class="bt" style="background:var(--ok)" onclick="wa(window.S_)">WhatsApp</button></div>
+    ${D.admin?`<button class="bt o" style="margin-top:8px;width:100%" onclick="editTx('${esc(r.no)}')">✏️ Edit nota (Tips / Terapis / Transport / Fee)</button>`:''}
     ${D.admin?(r.status=='Lunas'?`<button class="bt o x" style="margin-top:8px;width:100%" onclick="vd('${esc(r.no)}')">Batalkan transaksi</button>`:r.status=='Batal'?`<button class="bt" style="margin-top:8px;background:var(--ok)" onclick="pl('${esc(r.no)}')">Pulihkan transaksi</button>`:''):''}
     <button class="bt o" style="margin-top:8px;width:100%" onclick="closeS()">Tutup</button>
   </div>`;
   window.S_=s;
+}
+function editTx(no){
+  if(!D.admin)return alert('Hanya admin yang bisa mengedit transaksi');
+  const r=H.find(x=>x.no==no)||(window.__rpRows||[]).find(x=>x.no==no);if(!r)return;
+  closeS();
+  const actTer=getActiveTerapis(),curTer=String(r.terapis||'').trim();
+  const inList=curTer&&actTer.some(t=>normTer(t)===normTer(curTer));
+  const subV=+r.subtotal||0,hasFee='fee_terapis' in r,feeV=num(r.fee_terapis);
+  const o=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ov',className:'ov'}));
+  o.onclick=e=>{if(e.target==o)closeS()};
+  o.innerHTML=`<div class="sh">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>✏️ Edit Nota ${esc(r.no)}</h3><a href="#" onclick="closeS();return false">Tutup</a></div>
+    <div class="m" style="margin-bottom:6px">Koreksi langsung Tips, Terapis, Transport, Fee, atau detail pelanggan tanpa hapus transaksi.</div>
+    <div class="r"><input id="ep" placeholder="Nama pelanggan" value="${esc(r.pelanggan||'')}"><input id="ehp" placeholder="No. WhatsApp" inputmode="tel" value="${esc(String(r.hp||'').replace(/\D/g,''))}"></div>
+    <span class="lbl">📍 Lokasi layanan</span>${cbo('elk','Lokasi',['Outlet','Homecare Bandar Lampung','Homecare luar kota',...(D.lok||[]).filter(x=>!['outlet','homecare bandar lampung','homecare luar kota'].includes(x.toLowerCase()))],r.lokasi||'Outlet')}
+    <span class="lbl">👩‍⚕️ Terapis</span>
+    <div class="tchips" id="etChips">${actTer.map(t=>`<button type="button" class="tchip${normTer(curTer)===normTer(t)?' on':''}" onclick="$('etp').value='${esc(t).replace(/'/g,"\\'")}';document.querySelectorAll('#etChips .tchip').forEach(b=>b.classList.toggle('on',b===this))">${esc(t)}</button>`).join('')}<button type="button" class="tchip${curTer&&!inList?' on':''}" onclick="$('etpWrap').style.display='block';$('etp').focus()">+ Lainnya</button></div>
+    <div id="etpWrap" style="display:${curTer&&!inList?'block':'none'};margin-bottom:6px"><input id="etp" placeholder="Nama terapis" value="${esc(curTer)}"></div>
+    <div class="r"><div><span class="lbl">🎁 Tips Terapis (Rp)</span><input id="etps" type="number" inputmode="numeric" min="0" value="${tipsVal(r)}"></div><div><span class="lbl">🚗 Transport (Rp)</span><input id="etr" type="number" inputmode="numeric" min="0" value="${trp(r)}"></div></div>
+    <div class="r"><div><span class="lbl">🏷️ Diskon (Rp)</span><input id="eds" type="number" inputmode="numeric" min="0" value="${+r.diskon||0}"></div><div><span class="lbl">💼 Fee Terapis (Rp)</span><input id="efe" type="number" inputmode="numeric" min="0" placeholder="${hasFee?'Kosong':'Opsional'}" value="${feeV===null?'':feeV}"></div></div>
+    <div class="r"><div><span class="lbl">📣 Sumber</span>${cbo('esm','Sumber klien',SM,r.sumber||'')}</div><div><span class="lbl">💳 Metode</span><select id="emet">${['Tunai','QRIS','Transfer','Debit'].map(m=>`<option${(r.metode||'Tunai')==m?' selected':''}>${m}</option>`).join('')}</select></div></div>
+    <span class="lbl">📝 Catatan</span><input id="ecn" placeholder="Catatan (opsional)" value="${esc(r.catatan||'')}">
+    <div class="tot"><span>TOTAL NOTA</span><span id="etot">${rp(r.total)}</span></div>
+    <button class="bt" id="esv" onclick="saveEditTx('${esc(r.no)}')">💾 Simpan Perubahan</button>
+    <button class="bt o" style="width:100%;margin-top:8px" onclick="closeS()">Batal</button>
+  </div>`;
+  const updTot=()=>{const d=Math.min(Math.max(+$('eds').value||0,0),subV),t=Math.max(+$('etr').value||0,0);$('etot').textContent=rp(subV-d+t)};
+  $('eds').oninput=updTot;$('etr').oninput=updTot;
+}
+async function saveEditTx(no){
+  const b=$('esv'),ter=($('etp').value||'').trim();
+  if(!ter)return alert('Nama terapis wajib diisi');
+  b.disabled=true;b.textContent='Menyimpan...';
+  const feRaw=($('efe').value||'').trim();
+  const payload={no,pelanggan:$('ep').value.trim(),hp:$('ehp').value.replace(/\D/g,''),lokasi:$('elk').value.trim()||'Outlet',terapis:ter,sumber:$('esm').value.trim(),diskon:Math.max(+$('eds').value||0,0),transport:Math.max(+$('etr').value||0,0),tips:Math.max(+$('etps').value||0,0),metode:$('emet').value,catatan:$('ecn').value};
+  if(feRaw!=='')payload.fee_terapis=Math.max(+feRaw||0,0);
+  try{
+    await api('txSimpan',payload);
+    const r=H.find(x=>x.no==no);
+    if(r){
+      Object.assign(r,{pelanggan:payload.pelanggan,hp:payload.hp,lokasi:payload.lokasi,terapis:payload.terapis,sumber:payload.sumber,diskon:payload.diskon,transport:payload.transport,tips:payload.tips,metode:payload.metode,catatan:payload.catatan,total:Math.max(0,(+r.subtotal||0)-payload.diskon+payload.transport)});
+      if(feRaw!=='')r.fee_terapis=payload.fee_terapis;
+    }
+    closeS();
+    if(tab==='ter'&&window.renderTerapis)window.renderTerapis();else if(tab==='his')his();else if(tab==='tok')ana();
+    INS.t=0;
+  }catch(e){
+    alert(e.message+(/api|tidak dikenal/i.test(e.message)?'\n\nPastikan Apps Script Produk.gs sudah diperbarui dengan endpoint txSimpan.':''));
+    b.disabled=false;b.textContent='💾 Simpan Perubahan';
+  }
 }
 const rwRef=()=>muat();
 function detR(no){det(no)}
@@ -445,34 +496,54 @@ function csv(){
 window.KAPI={
   getD:()=>D,getState:()=>({FP,FF,FT,H,PH,LOADED}),setPeriod:(p,f,t)=>{FP=p;if(f)FF=f;if(t)FT=t},
   muat,setP,api,rp,esc,iso,addD,num,normTer,isHc,trp,tipsVal,txDateStr,PRS,rng,
-  getTerDetail,setTerDetail,getFeeDef,setFeeDef,calcAutoFee,det,closeS,
+  getTerDetail,setTerDetail,getFeeDef,setFeeDef,calcAutoFee,det,closeS,editTx,tourTerapis,
   syncPeriod:()=>{const r=rng(FP);if(r){FF=iso(r[0]);FT=iso(r[1])}}
 };
 
 // ---- TOUR PEMAKAIAN ----
 const TOURV='2';
+function runTour(S,i,lsKey){
+  if(typeof i!=='number')i=0;
+  const old=$('tourL');old&&old.remove();
+  const L=document.createElement('div');L.id='tourL';L.innerHTML='<div id="tsp"></div><div id="tcd"></div>';document.body.appendChild(L);
+  let n=0;const end=()=>{if(lsKey)LS[lsKey]=TOURV;L.remove();removeEventListener('resize',rs)},rs=()=>step(n);
+  function step(k){n=k;const s=S[n],el=s.e&&s.e(),c=$('tcd'),sp=$('tsp');
+    if(el){el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();Object.assign(sp.style,{display:'block',left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});L.className='';
+      if(r.top>innerHeight/2){c.style.top='calc(16px + env(safe-area-inset-top))';c.style.bottom='auto'}else{c.style.bottom='calc(16px + env(safe-area-inset-bottom))';c.style.top='auto'}}
+    else{sp.style.display='none';L.className='dim';c.style.bottom='calc(16px + env(safe-area-inset-bottom))';c.style.top='auto'}
+    c.innerHTML=`<b>${s.t}</b><p>${s.x}${s.e&&!el?' <i>(Elemen ini muncul saat ada data / nota di tampilan.)</i>':''}</p><div class="td">${S.map((_,j)=>`<i class="${j==n?'on':''}"></i>`).join('')}</div><div class="tb"><button id="tk">Lewati</button><span>${n?'<button id="tp">Kembali</button>':''}<button id="tn">${n==S.length-1?'Selesai':'Lanjut'}</button></span></div>`;
+    $('tk').onclick=end;$('tn').onclick=()=>n==S.length-1?end():step(n+1);const p=$('tp');p&&(p.onclick=()=>step(n-1))}
+  addEventListener('resize',rs);setTimeout(()=>step(i),350);
+}
 function tour(i){
   if(typeof i!=='number'){i=0;if(tab!='pos')go('pos')}
-  const old=$('tourL');old&&old.remove();
   const nv=t=>[...document.querySelectorAll('nav button')].find(b=>b.textContent.includes(t)),
   S=[{t:'Selamat datang 👋',x:'Panduan singkat memakai Kasir Asiyah, sekitar satu menit. Bisa dibuka lagi kapan saja lewat tombol ❓ di atas.'},
    {e:()=>$('cs'),t:'1. Pilih kategori',x:'Ketuk untuk memilih kategori layanan, misalnya Newborn atau Laktasi.'},
    {e:()=>$('sq'),t:'Cari layanan',x:'Atau ketik nama layanan di sini. Pencarian mencakup semua kategori.'},
    {e:()=>document.querySelector('#li .it')||$('li'),t:'2. Pilih layanan',x:'Ketuk layanan untuk memasukkannya ke keranjang. Ketuk lagi untuk menambah jumlah.'},
-   {e:()=>document.querySelector('.fab'),t:'3. Keranjang dan bayar',x:'Setelah ada layanan terpilih, ketuk keranjang di bawah, pilih terapis 1-ketuk, isi transport (otomatis muncul jika Homecare) dan tips bila ada, lalu Simpan.'},
-   {e:()=>nv(D.admin?'Transaksi':'Riwayat'),t:D.admin?'Transaksi':'Riwayat',x:'Lihat daftar nota semua tanggal, filter yang memberi tips, buka detailnya, dan cetak ulang struk.'},
-   {e:()=>nv(D.admin?'Toko':'Produk'),t:D.admin?'Toko & Produk':'Kelola Produk',x:'Kelola daftar layanan, harga, dan kategori kapan saja.'}];
+   {e:()=>document.querySelector('.fab'),t:'3. Keranjang & Tips',x:'Ketuk keranjang di bawah, pilih terapis 1-ketuk, isi transport (muncul jika Homecare) dan Tips terapis bila ada, lalu Simpan.'},
+   {e:()=>nv(D.admin?'Transaksi':'Riwayat'),t:D.admin?'Transaksi':'Riwayat',x:'Lihat daftar nota semua tanggal, filter yang memberi tips, buka detailnya untuk cetak ulang struk atau edit nota.'},
+   {e:()=>nv(D.admin?'Toko':'Produk'),t:D.admin?'Toko & Produk':'Kelola Produk',x:'Kelola daftar layanan, harga, kategori, serta standar Fee Terapis bawaan.'}];
   if(D.admin)S.splice(6,0,{e:()=>nv('Terapis'),t:'Terapis (Satu Pintu)',x:'Cek dan isi fee gajian, lihat siapa pemberi tips, pantau kinerja, kirim slip WA, serta atur tim terapis aktif.'});
   S.push({t:'Selesai 🎉',x:'Selamat bekerja, Bunda! Kalau ada yang bingung, ketuk ❓ untuk mengulang panduan.'});
-  const L=document.createElement('div');L.id='tourL';L.innerHTML='<div id="tsp"></div><div id="tcd"></div>';document.body.appendChild(L);
-  let n=0;const end=()=>{LS.tour=TOURV;L.remove();removeEventListener('resize',rs)},rs=()=>step(n);
-  function step(k){n=k;const s=S[n],el=s.e&&s.e(),c=$('tcd'),sp=$('tsp');
-    if(el){el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();Object.assign(sp.style,{display:'block',left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});L.className='';
-      if(r.top>innerHeight/2){c.style.top='calc(16px + env(safe-area-inset-top))';c.style.bottom='auto'}else{c.style.bottom='calc(16px + env(safe-area-inset-bottom))';c.style.top='auto'}}
-    else{sp.style.display='none';L.className='dim';c.style.bottom='calc(16px + env(safe-area-inset-bottom))';c.style.top='auto'}
-    c.innerHTML=`<b>${s.t}</b><p>${s.x}${s.e&&!el?' <i>(Tombol ini muncul setelah Bunda memilih layanan.)</i>':''}</p><div class="td">${S.map((_,j)=>`<i class="${j==n?'on':''}"></i>`).join('')}</div><div class="tb"><button id="tk">Lewati</button><span>${n?'<button id="tp">Kembali</button>':''}<button id="tn">${n==S.length-1?'Selesai':'Lanjut'}</button></span></div>`;
-    $('tk').onclick=end;$('tn').onclick=()=>n==S.length-1?end():step(n+1);const p=$('tp');p&&(p.onclick=()=>step(n-1))}
-  addEventListener('resize',rs);setTimeout(()=>step(i),350)}
+  runTour(S,i,'tour');
+}
+function tourTerapis(){
+  if(!D.admin)return alert('Tab Terapis khusus kunci Admin.');
+  if(tab!='ter')go('ter');
+  const S=[
+    {t:'Panduan Ruang Terapis 👩‍⚕️',x:'Semua urusan Fee, rincian Tips klien, Kinerja, dan Slip Gaji WA terapis ada di satu tempat ini (pengganti tombol koper lama).'},
+    {e:()=>document.querySelector('.stabs'),t:'1. Tiga Sub-Tab Terapis',x:'<b>Gaji &amp; Fee</b> untuk isi/edit fee &amp; cek pemberi tips; <b>Kinerja</b> untuk evaluasi layanan; <b>Tim Terapis</b> untuk tambah terapis &amp; nomor WA.'},
+    {e:()=>$('tfter'),t:'2. Filter Lokasi, Transport & Tips',x:'Bisa saring khusus Outlet/Homecare, yang belum diisi fee, atau centang <b>🎁 Hanya yang ada tips</b> untuk melihat nota bertips.'},
+    {e:()=>document.querySelector('#mn .k'),t:'3. Ringkasan Total Hak Terapis',x:'Menampilkan total hak (Fee + Transport + Tips) dan berapa nota Lunas yang fee-nya masih kosong.'},
+    {e:()=>document.querySelector('.tcard'),t:'4. Kartu Per Terapis & Pemberi Tips',x:'Ketuk kartu nama terapis untuk membuka rincian nota. Kotak hijau <b>🎁 Pemberi Tips</b> otomatis menampilkan nama klien pemberi tips.'},
+    {e:()=>document.querySelector('.fer .fi')||document.querySelector('.tcard'),t:'5. Isi / Edit Fee & Koreksi Nota',x:'Ketik atau ubah nominal di kolom <b>Fee</b> (bisa diedit kapan saja tanpa hapus nota), atau ketuk tombol <b>✏️</b> di baris nota jika Tips / Terapis / Transport salah input.'},
+    {e:()=>document.querySelector('[data-slip]')||document.querySelector('#tsave'),t:'6. Simpan Fee & Kirim Slip WA',x:'Tekan <b>💾 Simpan</b> di bar bawah setelah mengisi fee, lalu ketuk <b>📱 Slip WA</b> di kartu terapis untuk kirim rekap gaji + tips ke WA terapis.'},
+    {t:'Selesai 🎉',x:'Panduan Terapis selesai! Ketuk tombol ❓ di atas atau tombol Panduan Terapis kapan saja untuk mengulang.'}
+  ];
+  setTimeout(()=>runTour(S,0,'tour_ter'),250);
+}
 setTimeout(()=>{if(KEY&&LS.tour!==TOURV&&!$('ov')&&!$('tourL'))tour()},2500);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});start();
 </script><script src="terapis.js"></script>

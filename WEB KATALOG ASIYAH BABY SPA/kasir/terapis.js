@@ -54,7 +54,7 @@ function lolos(r,k){
 }
 
 function periodBar(k,st){
-  return'<div class="cd"><div class="ch">'+k.PRS.map(function(p){
+  return'<div class="cd"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="font-size:13.5px">👩‍⚕️ Ruang Terapis</b><button type="button" class="bt o" id="tTourBtn" style="padding:4px 10px;font-size:12px">❓ Panduan Terapis</button></div><div class="ch">'+k.PRS.map(function(p){
     return'<button class="'+(st.FP===p[0]?'on':'')+'" data-tp="'+p[0]+'">'+p[1]+'</button>';
   }).join('')+'</div>'+
   (st.FP==='kustom'
@@ -166,7 +166,7 @@ function renderGaji(k,st){
                 '<div class="m">'+k.esc(itTxt)+'</div>'+
                 '<div class="m">Tagihan <b>'+k.rp(T)+'</b>'+(sug!==null?' · <a href="#" data-fillone="'+k.esc(r.no)+'" data-val="'+sug+'">✨ Standar '+k.rp(sug)+'</a>':'')+'</div>'+
               '</div>'+
-              '<input class="fi'+(bad?' bad':'')+'" type="number" inputmode="numeric" min="0" step="1000" placeholder="Fee" value="'+k.esc(v)+'">'+
+              '<div style="display:flex;gap:6px;align-items:center"><input class="fi'+(bad?' bad':'')+'" type="number" inputmode="numeric" min="0" step="1000" placeholder="Fee" value="'+k.esc(v)+'"><button type="button" class="bt o" data-edittx="'+k.esc(r.no)+'" title="Edit Tips / Terapis / Transport / Nota" style="padding:7px 9px;font-size:13px">✏️</button></div>'+
             '</div>';
           }).join(''):'<div class="m">Semua fee terapis ini sudah terisi.</div>')+
           (rows.length>showN.length?'<button type="button" class="bt o" style="width:100%;margin-top:8px" data-showall="'+k.esc(key)+'">Tampilkan semua ('+rows.length+')</button>':'')+
@@ -386,6 +386,9 @@ function bindEvents(){
   var mn=$('mn'),k=K();if(!mn||mn.__terBound)return;mn.__terBound=true;
   mn.addEventListener('click',function(e){
     var t=e.target;
+    if(t.id==='tTourBtn'&&(t.closest&&t.closest('#tTourBtn'))){if(k.tourTerapis)k.tourTerapis();return}
+    var edTx=t.closest&&t.closest('[data-edittx]');
+    if(edTx){if(k.editTx)k.editTx(edTx.dataset.edittx);return}
     var pBtn=t.closest&&t.closest('[data-tp]');
     if(pBtn){
       var p=pBtn.dataset.tp;
