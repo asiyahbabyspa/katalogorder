@@ -189,7 +189,7 @@ function eh(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&a
 function applyGaleri(L){["hero","front","outlet"].forEach(function(s){var x=L.filter(function(y){return y.slot==s})[0];if(x)document.querySelectorAll('[data-img="'+s+'"]').forEach(function(e){e.src=x.url})});
  var g=L.filter(function(x){return x.slot=="galeri"});if(g.length)$("gal").innerHTML=g.map(function(x){return'<figure><img src="'+eh(x.url)+'" alt="'+eh(x.judul||"Foto Asiyah")+'" loading="lazy">'+(x.judul?"<figcaption>"+eh(x.judul)+"</figcaption>":"")+"</figure>"}).join("")}
 // Ambil layanan, menit, dan slot dari sheet Produk (admin). Bila gagal, daftar bawaan di atas tetap dipakai.
-(function(){try{fetch("https://script.google.com/macros/s/AKfycbxLi633P0qsM3lI92uB-AdWbEjb3oRbFDxhLr9FMBbGWlJ0Jnu561OCEhCssFXdn3cM/exec?action=config").then(function(r){return r.json()}).then(function(c){
+(function(){try{fetch("https://script.google.com/macros/s/AKfycby7ZUs4wX06xkk-sO1wpWdMGQLw5tGT2ZzrUMPwJNDCmwX-pVLyZJYLUZ6krfqEFYK4/exec?action=config").then(function(r){return r.json()}).then(function(c){
  if(c.galeri&&c.galeri.length)applyGaleri(c.galeri);
  if(c.menit){CONFIG.menit=c.menit;document.querySelectorAll(".mn").forEach(function(e){e.setAttribute("data-m",c.menit)})}
  if(c.slot){CONFIG.slot=c.slot;$("slot").style.display="block";$("slot").textContent=c.slot}

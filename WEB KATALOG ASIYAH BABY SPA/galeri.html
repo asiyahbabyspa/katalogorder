@@ -9,7 +9,7 @@ main{max-width:900px;margin:0 auto;padding:12px}.bar{display:flex;gap:8px;flex-w
 <div class="bar"><button id="add">➕ Tambah foto</button><button class="o" id="imp">📥 Impor foto bawaan katalog</button><button id="sv">💾 Simpan</button><span id="st" class="m"></span></div><input type="file" id="fi" accept="image/*" multiple hidden>
 <div id="stg"></div><div id="pv"></div><div class="g" id="g"></div><h3 id="dh" class="m" style="margin:18px 0 6px"></h3><div class="g" id="dg"></div></main>
 <script>
-var APP="https://script.google.com/macros/s/AKfycbxLi633P0qsM3lI92uB-AdWbEjb3oRbFDxhLr9FMBbGWlJ0Jnu561OCEhCssFXdn3cM/exec",K=sessionStorage.gk||"",L=[],$=function(i){return document.getElementById(i)},SL={galeri:"Galeri",hero:"Foto utama",front:"Foto lingkaran",outlet:"Foto outlet"};
+var APP="https://script.google.com/macros/s/AKfycby7ZUs4wX06xkk-sO1wpWdMGQLw5tGT2ZzrUMPwJNDCmwX-pVLyZJYLUZ6krfqEFYK4/exec",K=sessionStorage.gk||"",L=[],$=function(i){return document.getElementById(i)},SL={galeri:"Galeri",hero:"Foto utama",front:"Foto lingkaran",outlet:"Foto outlet"};
 function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function api(b){b.k=K;return fetch(APP,{method:"POST",body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(r){if(r.error)throw new Error(r.error);return r.d})}
 function st(t){$("st").textContent=t}
