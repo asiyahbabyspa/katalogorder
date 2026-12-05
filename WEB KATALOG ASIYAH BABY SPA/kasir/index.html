@@ -396,7 +396,7 @@ function det(no){
     ${r.catatan?`<div class="m">Catatan: ${esc(r.catatan)}</div>`:''}
     <div class="r" style="margin-top:10px"><button class="bt" onclick="struk(window.S_,1)">🖨️ Struk</button><button class="bt" style="background:var(--ok)" onclick="wa(window.S_)">WhatsApp</button></div>
     ${D.admin?`<button class="bt o" style="margin-top:8px;width:100%" onclick="editTx('${esc(r.no)}')">✏️ Edit nota (Tips / Terapis / Transport / Fee)</button>`:''}
-    ${D.admin?(r.status=='Lunas'?`<button class="bt o x" style="margin-top:8px;width:100%" onclick="vd('${esc(r.no)}')">Batalkan transaksi</button>`:r.status=='Batal'?`<button class="bt" style="margin-top:8px;background:var(--ok)" onclick="pl('${esc(r.no)}')">Pulihkan transaksi</button>`:''):''}
+    ${r.status=='Lunas'?`<button class="bt o x" style="margin-top:8px;width:100%" onclick="vd('${esc(r.no)}')">Batalkan transaksi</button>`:r.status=='Batal'?`<button class="bt" style="margin-top:8px;background:var(--ok)" onclick="pl('${esc(r.no)}')">Pulihkan transaksi</button>`:''}
     <button class="bt o" style="margin-top:8px;width:100%" onclick="closeS()">Tutup</button>
   </div>`;
   window.S_=s;
